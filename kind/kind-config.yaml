@@ -1,0 +1,10 @@
+# Cluster name is supplied on the CLI (--name) / by the CI action, not here,
+# so the same file works for `make cluster-cli` and helm/kind-action.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
+    labels:
+      role: inference

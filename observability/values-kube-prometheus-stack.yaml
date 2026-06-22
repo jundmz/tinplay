@@ -1,0 +1,41 @@
+# Minimal kube-prometheus-stack overrides for a local kind cluster.
+
+prometheus:
+  prometheusSpec:
+    # Scrape ServiceMonitors / PodMonitors / PrometheusRules from ANY namespace,
+    # regardless of release labels — so the app's ServiceMonitor is picked up.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    retention: 2h
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+
+grafana:
+  adminPassword: prom-operator # default; change for anything non-local
+  defaultDashboardsTimezone: browser
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 64Mi
+
+# Control-plane component scraping is noisy / flaky on kind — turn it off.
+kubeEtcd:
+  enabled: false
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false

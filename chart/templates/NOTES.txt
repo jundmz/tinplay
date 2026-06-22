@@ -1,0 +1,10 @@
+The {{ include "app.fullname" . }} service is deployed.
+
+Port-forward and try it:
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "app.fullname" . }} 8000:{{ .Values.service.port }}
+  curl localhost:8000/health
+  curl -X POST localhost:8000/predict -H 'content-type: application/json' -d '{"text":"i love this"}'
+
+Replicas:        {{ .Values.replicaCount }} (spread across workers: {{ .Values.topologySpread.enabled }})
+Pinned to node:  {{ .Values.nodeSelector.enabled }}{{ if .Values.nodeSelector.enabled }} ({{ .Values.nodeSelector.labels.role }}){{ end }}
+ServiceMonitor:  {{ .Values.metrics.serviceMonitor.enabled }}

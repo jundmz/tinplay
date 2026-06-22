@@ -1,0 +1,50 @@
+replicaCount: 2
+
+image:
+  # overridden in CI and local runs; replace OWNER with your GitHub org/user
+  repository: ghcr.io/OWNER/mini-ai-inference
+  tag: "" # defaults to .Chart.AppVersion when empty
+  pullPolicy: IfNotPresent # lets kind-loaded local images be used without a registry
+
+imagePullSecrets: []
+fullnameOverride: ""
+nameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# spread replicas across worker nodes (the scheduling story)
+topologySpread:
+  enabled: true
+  maxSkew: 1
+  topologyKey: kubernetes.io/hostname
+  whenUnsatisfiable: ScheduleAnyway
+
+# pin pods to the labeled inference node pool (flip enabled to true to use it)
+nodeSelector:
+  enabled: false
+  labels:
+    role: inference
+
+# Prometheus-operator ServiceMonitor. Needs the kube-prometheus-stack CRDs,
+# so install monitoring first, or set this to false (CI does the latter).
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 15s
+    path: /metrics
+
+probes:
+  path: /health
+
+podAnnotations: {}

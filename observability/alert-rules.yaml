@@ -1,0 +1,36 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mini-ai-inference-alerts
+  labels:
+    role: alert-rules
+spec:
+  groups:
+    - name: mini-ai-inference
+      rules:
+        - alert: HighErrorRate
+          # >5% of requests are 5xx over the last 5m. clamp_min avoids divide-by-zero
+          # when there is no traffic.
+          expr: |
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+              /
+            clamp_min(sum(rate(http_requests_total[5m])), 1) > 0.05
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "High 5xx error rate (>5%)"
+            description: "5xx responses are over 5% of traffic for 5 minutes."
+
+        - alert: AppDown
+          # process_start_time_seconds is always exported by prometheus_client, so
+          # this is version-independent. Assumes the app runs in namespace "default";
+          # adjust if you deploy elsewhere. When the app is scaled to 0 the target
+          # disappears and absent() fires.
+          expr: absent(process_start_time_seconds{namespace="default"})
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Inference app is down"
+            description: "No inference target has been scraped in namespace default for >1 minute."
